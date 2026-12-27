@@ -1,3 +1,5 @@
+import pytest
+
 from tag_helpers import riff
 from tests.wav_fixtures import make_wav
 
@@ -42,5 +44,14 @@ def test_inspect_flags_truncated_data_and_measures_loss(tmp_path):
 def test_inspect_returns_none_for_non_wav(tmp_path):
     path = tmp_path / "nope.wav"
     path.write_bytes(b"NOT A RIFF FILE AT ALL")
+
+    assert riff.inspect(path) is None
+
+
+@pytest.mark.parametrize("fmt_bytes", [0, 4, 11, 15])
+def test_inspect_returns_none_for_incomplete_fmt_chunk(tmp_path, fmt_bytes):
+    path = make_wav(tmp_path / "unfinished.wav")
+    # Leave the RIFF and fmt headers intact so fmt still declares 16 bytes.
+    path.write_bytes(path.read_bytes()[: 12 + 8 + fmt_bytes])
 
     assert riff.inspect(path) is None

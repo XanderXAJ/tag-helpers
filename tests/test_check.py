@@ -49,6 +49,21 @@ def test_check_clean_directory_does_not_exit(tmp_path, monkeypatch):
     check.run(argparse.Namespace(music_path=str(tmp_path)))
 
 
+def test_check_reports_truncated_audio_alongside_incomplete_fmt(tmp_path, capsys):
+    unfinished = make_wav(tmp_path / "incomplete.wav")
+    unfinished.write_bytes(unfinished.read_bytes()[:24])
+    make_wav(tmp_path / "short.wav", samples=b"\x00" * 10, declared_data_size=20)
+
+    with pytest.raises(SystemExit) as exc:
+        check.run(argparse.Namespace(music_path=str(tmp_path)))
+
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "RIFF / truncation problems: 1" in out
+    assert "short.wav" in out
+    assert "TRUNCATED" in out
+
+
 def test_check_survives_unreadable_files(tmp_path, monkeypatch):
     make_wav(tmp_path / "ok.wav")
 
