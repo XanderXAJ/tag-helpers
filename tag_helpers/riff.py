@@ -78,6 +78,8 @@ def inspect(path):
 
             if cid == b"fmt " and csize >= 16:
                 fmt = f.read(16)
+                if len(fmt) < 16:
+                    break
                 byte_rate = struct.unpack("<I", fmt[8:12])[0]
             elif cid == b"data":
                 data_declared = csize
